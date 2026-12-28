@@ -1,0 +1,1283 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>民主守護者：還路於民大作戰</title>
+    <!-- 載入 Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 載入繁體中文清晰字體 Noto Sans TC -->
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Noto Sans TC', sans-serif;
+            background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 50%, #fef9c3 100%);
+            min-height: 100vh;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+        }
+
+        /* 遊戲按鈕立體與微互動效果 */
+        .game-btn {
+            transition: transform 0.12s ease, box-shadow 0.12s ease, background-color 0.2s ease;
+        }
+        .game-btn:active {
+            transform: translateY(3px) scale(0.98);
+        }
+
+        /* 選中卡片高亮脈衝動畫 */
+        @keyframes pulseBorder {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.7); }
+            50% { box-shadow: 0 0 0 8px rgba(245, 158, 11, 0); }
+        }
+        .card-selected {
+            animation: pulseBorder 1.4s infinite;
+            border-color: #f59e0b !important;
+            background-color: #fef3c7 !important;
+            transform: translateY(-4px) scale(1.03);
+        }
+
+        /* 答錯震動動畫 */
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            20% { transform: translateX(-8px); }
+            40% { transform: translateX(8px); }
+            60% { transform: translateX(-6px); }
+            80% { transform: translateX(6px); }
+        }
+        .animate-shake {
+            animation: shake 0.4s ease-in-out;
+        }
+
+        /* 答對彈跳動畫 */
+        @keyframes popIn {
+            0% { transform: scale(0.7); opacity: 0; }
+            70% { transform: scale(1.08); opacity: 1; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        .animate-pop {
+            animation: popIn 0.35s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+        }
+
+        /* 可放置區域提示動畫 */
+        .drop-zone-active {
+            border-style: dashed !important;
+            border-color: #f59e0b !important;
+            background-color: rgba(254, 243, 199, 0.65) !important;
+            cursor: pointer;
+        }
+
+        /* 立法機關加分挑戰閃爍提示 */
+        .bonus-selectable {
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        .bonus-selectable:hover {
+            transform: scale(1.05);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+        }
+
+        /* SVG 街道元素平滑過渡 */
+        .svg-fade {
+            transition: opacity 0.6s ease, transform 0.6s ease;
+        }
+    </style>
+</head>
+<body class="text-slate-800 flex flex-col">
+
+    <!-- ==================== 頂部固定導覽列 ==================== -->
+    <header class="sticky top-0 z-40 bg-white/95 backdrop-blur-md shadow-md border-b-2 border-sky-200">
+        <div class="max-w-6xl mx-auto px-3 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-2">
+            <!-- 品牌標題 -->
+            <button onclick="switchScreen('home')" class="flex items-center gap-2 text-left group focus:outline-none">
+                <span class="text-2xl sm:text-3xl group-hover:scale-110 transition-transform">🛡️</span>
+                <div>
+                    <h1 class="text-base sm:text-xl font-black text-sky-900 leading-tight">民主守護者</h1>
+                    <p class="text-[11px] sm:text-xs font-bold text-amber-600 hidden sm:block">還路於民大作戰</p>
+                </div>
+            </button>
+
+            <!-- 關卡快速切換（方便老師課堂引導） -->
+            <nav class="flex items-center gap-1 sm:gap-1.5 bg-slate-100 p-1 rounded-2xl overflow-x-auto max-w-full">
+                <button id="nav-home" onclick="switchScreen('home')" class="nav-btn px-2.5 sm:px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold transition-all whitespace-nowrap">首頁</button>
+                <button id="nav-stage1" onclick="switchScreen('stage1')" class="nav-btn px-2.5 sm:px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold transition-all whitespace-nowrap">第一關</button>
+                <button id="nav-stage2" onclick="switchScreen('stage2')" class="nav-btn px-2.5 sm:px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold transition-all whitespace-nowrap">第二關</button>
+                <button id="nav-stage3" onclick="switchScreen('stage3')" class="nav-btn px-2.5 sm:px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold transition-all whitespace-nowrap">第三關</button>
+                <button id="nav-summary" onclick="switchScreen('summary')" class="nav-btn px-2.5 sm:px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold transition-all whitespace-nowrap">結算</button>
+            </nav>
+
+            <!-- 分數與音效開關 -->
+            <div class="flex items-center gap-2 sm:gap-3">
+                <div class="flex items-center gap-1.5 bg-amber-100 border-2 border-amber-300 px-3 py-1 rounded-full shadow-sm">
+                    <span class="text-lg">⭐</span>
+                    <span id="total-score" class="text-base sm:text-lg font-black text-amber-800">0</span>
+                    <span class="text-xs font-bold text-amber-700 hidden sm:inline">分</span>
+                </div>
+                <button id="mute-btn" onclick="toggleMute()" title="切換音效" class="w-10 h-10 rounded-full bg-sky-100 hover:bg-sky-200 border-2 border-sky-300 flex items-center justify-center text-lg transition-colors focus:outline-none">
+                    🔊
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- ==================== 浮動提示訊息列 (Toast) ==================== -->
+    <div id="toast-container" class="fixed top-20 left-1/2 -translate-x-1/2 z-50 pointer-events-none w-[92%] max-w-lg flex flex-col items-center gap-2"></div>
+
+    <!-- ==================== 主內容容器 ==================== -->
+    <main class="flex-1 w-full max-w-6xl mx-auto px-3 sm:px-6 py-4 sm:py-6">
+
+        <!-- ==================== 首頁 (Home) ==================== -->
+        <section id="screen-home" class="screen-section animate-pop">
+            <div class="bg-white/95 rounded-3xl shadow-xl border-4 border-sky-200 p-6 sm:p-10 text-center relative overflow-hidden">
+                <!-- 裝飾背景圓圈 -->
+                <div class="absolute -top-12 -right-12 w-40 h-40 bg-amber-200/40 rounded-full blur-xl pointer-events-none"></div>
+                <div class="absolute -bottom-12 -left-12 w-44 h-44 bg-sky-200/40 rounded-full blur-xl pointer-events-none"></div>
+
+                <div class="inline-flex items-center gap-2 bg-sky-100 text-sky-800 px-4 py-1.5 rounded-full font-bold text-sm sm:text-base mb-4 border border-sky-200">
+                    <span>🏫 國小六年級社會</span>
+                    <span>｜</span>
+                    <span>中央與地方政府的分工合作</span>
+                </div>
+
+                <h2 class="text-3xl sm:text-5xl font-black text-sky-900 mb-3 tracking-tight">
+                    民主守護者：<span class="text-amber-500">還路於民</span>大作戰
+                </h2>
+                <p class="text-slate-600 text-base sm:text-lg max-w-2xl mx-auto mb-8 font-medium">
+                    化身小小公民守護者！透過三個精彩關卡，認識中央與地方政府的層級與職權，並一起分工合作打造「行人安全城市」！
+                </p>
+
+                <!-- 三關卡介紹卡片 -->
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-6 mb-8 text-left">
+                    <!-- 關卡 1 卡片 -->
+                    <button onclick="switchScreen('stage1')" class="game-btn group bg-gradient-to-br from-sky-50 to-blue-100 hover:from-sky-100 hover:to-blue-200 border-2 border-sky-300 rounded-2xl p-5 shadow-md flex flex-col justify-between">
+                        <div>
+                            <div class="flex items-center justify-between mb-3">
+                                <span class="bg-sky-600 text-white text-xs font-black px-3 py-1 rounded-full">第一關</span>
+                                <span class="text-3xl group-hover:scale-110 transition-transform">🏛️</span>
+                            </div>
+                            <h3 class="text-xl font-black text-sky-900 mb-1">機關歸位賽</h3>
+                            <p class="text-sm text-slate-600 font-medium">區分中央政府與地方政府的各級機關，找出由民意代表組成的立法機關！</p>
+                        </div>
+                        <div class="mt-4 text-sky-700 font-bold text-sm flex items-center gap-1">
+                            <span>進入關卡</span> <span class="group-hover:translate-x-1 transition-transform">➔</span>
+                        </div>
+                    </button>
+
+                    <!-- 關卡 2 卡片 -->
+                    <button onclick="switchScreen('stage2')" class="game-btn group bg-gradient-to-br from-amber-50 to-orange-100 hover:from-amber-100 hover:to-orange-200 border-2 border-amber-300 rounded-2xl p-5 shadow-md flex flex-col justify-between">
+                        <div>
+                            <div class="flex items-center justify-between mb-3">
+                                <span class="bg-amber-600 text-white text-xs font-black px-3 py-1 rounded-full">第二關</span>
+                                <span class="text-3xl group-hover:scale-110 transition-transform">⚖️</span>
+                            </div>
+                            <h3 class="text-xl font-black text-amber-900 mb-1">職權大風吹</h3>
+                            <p class="text-sm text-slate-600 font-medium">分辨中央與地方的行政與立法職權，挑戰「監督雙倍分」特別任務！</p>
+                        </div>
+                        <div class="mt-4 text-amber-700 font-bold text-sm flex items-center gap-1">
+                            <span>進入關卡</span> <span class="group-hover:translate-x-1 transition-transform">➔</span>
+                        </div>
+                    </button>
+
+                    <!-- 關卡 3 卡片 -->
+                    <button onclick="switchScreen('stage3')" class="game-btn group bg-gradient-to-br from-emerald-50 to-teal-100 hover:from-emerald-100 hover:to-teal-200 border-2 border-emerald-300 rounded-2xl p-5 shadow-md flex flex-col justify-between">
+                        <div>
+                            <div class="flex items-center justify-between mb-3">
+                                <span class="bg-emerald-600 text-white text-xs font-black px-3 py-1 rounded-full">第三關</span>
+                                <span class="text-3xl group-hover:scale-110 transition-transform">🚶‍♂️</span>
+                            </div>
+                            <h3 class="text-xl font-black text-emerald-900 mb-1">還路於民接力賽</h3>
+                            <p class="text-sm text-slate-600 font-medium">以「維護行人路權」為例，派出正確機關化解 5 大危機，改造城市街道！</p>
+                        </div>
+                        <div class="mt-4 text-emerald-700 font-bold text-sm flex items-center gap-1">
+                            <span>進入關卡</span> <span class="group-hover:translate-x-1 transition-transform">➔</span>
+                        </div>
+                    </button>
+                </div>
+
+                <!-- 開始挑戰大按鈕 -->
+                <button onclick="startFullGame()" class="game-btn inline-flex items-center justify-center gap-3 bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white font-black text-xl sm:text-2xl px-10 py-4 rounded-2xl shadow-lg shadow-amber-500/30 border-b-4 border-orange-700">
+                    <span>🚀 開始挑戰！</span>
+                </button>
+            </div>
+        </section>
+
+        <!-- ==================== 第一關：機關歸位賽 ==================== -->
+        <section id="screen-stage1" class="screen-section hidden">
+            <div class="bg-white/95 rounded-3xl shadow-xl border-4 border-sky-200 p-4 sm:p-6">
+                <!-- 關卡標題與進度 -->
+                <div class="flex flex-wrap items-center justify-between gap-3 mb-4 pb-3 border-b-2 border-slate-100">
+                    <div>
+                        <span class="bg-sky-600 text-white text-xs font-black px-3 py-1 rounded-full">第一關</span>
+                        <h2 class="text-xl sm:text-2xl font-black text-sky-900 inline-block ml-2">🏛️ 機關歸位賽</h2>
+                    </div>
+                    <div class="flex items-center gap-3">
+                        <span id="s1-progress-text" class="text-sm sm:text-base font-bold text-sky-700 bg-sky-50 px-3 py-1 rounded-full border border-sky-200">已歸位：0 / 10</span>
+                        <button onclick="initStage1()" class="text-xs sm:text-sm font-bold text-slate-500 hover:text-sky-700 bg-slate-100 hover:bg-sky-100 px-3 py-1.5 rounded-xl transition-colors">🔄 重新本關</button>
+                    </div>
+                </div>
+
+                <!-- 操作指引橫幅 -->
+                <div id="s1-instruction" class="bg-amber-50 border-2 border-amber-300 rounded-2xl p-3 sm:p-4 mb-5 flex items-center gap-3 text-amber-900 font-bold text-sm sm:text-base">
+                    <span class="text-2xl">👇</span>
+                    <span id="s1-instruction-text">步驟 1：先點選下方的一張「機關門牌卡」，步驟 2：再點選上方對應的「層級區域」把它放進去！</span>
+                </div>
+
+                <!-- 左右兩大建築塔 -->
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6 mb-6">
+                    <!-- 左塔：中央政府 -->
+                    <div class="bg-gradient-to-b from-blue-50 to-sky-100/70 rounded-3xl border-3 border-blue-300 p-4 shadow-inner">
+                        <div class="flex items-center justify-center gap-2 mb-3">
+                            <span class="text-2xl">🇹🇼</span>
+                            <div class="text-center">
+                                <h3 class="text-lg sm:text-xl font-black text-blue-900">中央政府</h3>
+                                <p class="text-xs font-bold text-blue-600">負責處理全國性公共事務</p>
+                            </div>
+                        </div>
+
+                        <!-- 中央第一層 (1格) -->
+                        <div id="zone-central-1" onclick="handleZoneClick('central-1')" class="zone-box bg-white/90 border-2 border-blue-200 rounded-2xl p-3 mb-3 transition-all">
+                            <div class="flex items-center justify-between mb-2">
+                                <span class="text-xs font-black bg-blue-600 text-white px-2.5 py-0.5 rounded-full">第一層（1格）</span>
+                                <span class="text-xs font-bold text-blue-500">國家元首機關</span>
+                            </div>
+                            <div id="slots-central-1" class="grid grid-cols-1 gap-2 min-h-[54px]">
+                                <!-- 動態填入已歸位卡片或空格 -->
+                            </div>
+                        </div>
+
+                        <!-- 中央第二層 五院 (5格) -->
+                        <div id="zone-central-2" onclick="handleZoneClick('central-2')" class="zone-box bg-white/90 border-2 border-blue-200 rounded-2xl p-3 transition-all">
+                            <div class="flex items-center justify-between mb-2">
+                                <span class="text-xs font-black bg-blue-500 text-white px-2.5 py-0.5 rounded-full">第二層：五院（5格）</span>
+                                <span class="text-xs font-bold text-blue-500">中央五大院</span>
+                            </div>
+                            <div id="slots-central-2" class="grid grid-cols-2 sm:grid-cols-3 gap-2 min-h-[112px]">
+                                <!-- 動態填入已歸位卡片或空格 -->
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 右塔：地方政府 -->
+                    <div class="bg-gradient-to-b from-emerald-50 to-teal-100/70 rounded-3xl border-3 border-emerald-300 p-4 shadow-inner">
+                        <div class="flex items-center justify-center gap-2 mb-3">
+                            <span class="text-2xl">🏘️</span>
+                            <div class="text-center">
+                                <h3 class="text-lg sm:text-xl font-black text-emerald-900">地方政府</h3>
+                                <p class="text-xs font-bold text-emerald-600">執行中央政策、推動在地公共事務</p>
+                            </div>
+                        </div>
+
+                        <!-- 地方第一層 (2格) -->
+                        <div id="zone-local-1" onclick="handleZoneClick('local-1')" class="zone-box bg-white/90 border-2 border-emerald-200 rounded-2xl p-3 mb-3 transition-all">
+                            <div class="flex items-center justify-between mb-2">
+                                <span class="text-xs font-black bg-emerald-600 text-white px-2.5 py-0.5 rounded-full">第一層（2格）</span>
+                                <span class="text-xs font-bold text-emerald-600">縣市層級</span>
+                            </div>
+                            <div id="slots-local-1" class="grid grid-cols-2 gap-2 min-h-[54px]">
+                                <!-- 動態填入已歸位卡片或空格 -->
+                            </div>
+                        </div>
+
+                        <!-- 地方第二層 (2格) -->
+                        <div id="zone-local-2" onclick="handleZoneClick('local-2')" class="zone-box bg-white/90 border-2 border-emerald-200 rounded-2xl p-3 transition-all">
+                            <div class="flex items-center justify-between mb-2">
+                                <span class="text-xs font-black bg-emerald-500 text-white px-2.5 py-0.5 rounded-full">第二層（2格）</span>
+                                <span class="text-xs font-bold text-emerald-600">鄉鎮市區層級</span>
+                            </div>
+                            <div id="slots-local-2" class="grid grid-cols-2 gap-2 min-h-[54px]">
+                                <!-- 動態填入已歸位卡片或空格 -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 下方：待歸位機關門牌卡池 / 加分挑戰觀念卡 -->
+                <div id="s1-card-pool-wrapper" class="bg-slate-50 border-2 border-slate-200 rounded-2xl p-4">
+                    <h4 class="text-sm font-black text-slate-600 mb-3 flex items-center gap-2">
+                        <span>🏷️ 待歸位的機關門牌卡（點選卡片後，再點上方對應層級）：</span>
+                    </h4>
+                    <div id="s1-card-pool" class="flex flex-wrap gap-2.5 sm:gap-3 justify-center">
+                        <!-- 動態生成 10 張打亂的卡片 -->
+                    </div>
+                </div>
+
+                <!-- 第一關過關觀念卡（加分挑戰完成後顯示） -->
+                <div id="s1-complete-box" class="hidden mt-5 bg-gradient-to-r from-amber-50 to-yellow-100 border-3 border-amber-400 rounded-2xl p-5 text-center animate-pop">
+                    <div class="text-4xl mb-2">🎉</div>
+                    <h3 class="text-xl sm:text-2xl font-black text-amber-900 mb-2">太棒了！你找出了全部 3 個立法機關！</h3>
+                    <p class="text-slate-700 font-bold text-sm sm:text-base max-w-2xl mx-auto mb-4">
+                        💡 <span class="text-amber-700">核心觀念：</span>中央的「立法院」與地方的「縣市議會」、「鄉鎮市民代表會」，都是由<span class="underline decoration-amber-500 decoration-2">民意代表組成的立法機關</span>，負責制定法規並監督行政機關的施政喔！
+                    </p>
+                    <button onclick="switchScreen('stage2')" class="game-btn bg-gradient-to-r from-sky-500 to-blue-600 hover:from-sky-600 hover:to-blue-700 text-white font-black text-lg px-8 py-3 rounded-2xl shadow-md border-b-4 border-blue-800">
+                        前往第二關：職權大風吹 ➔
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== 第二關：職權大風吹 ==================== -->
+        <section id="screen-stage2" class="screen-section hidden">
+            <div class="bg-white/95 rounded-3xl shadow-xl border-4 border-amber-200 p-4 sm:p-8 max-w-4xl mx-auto">
+                <!-- 關卡標題與進度條 -->
+                <div class="flex flex-wrap items-center justify-between gap-3 mb-4 pb-3 border-b-2 border-slate-100">
+                    <div>
+                        <span class="bg-amber-600 text-white text-xs font-black px-3 py-1 rounded-full">第二關</span>
+                        <h2 class="text-xl sm:text-2xl font-black text-amber-900 inline-block ml-2">⚖️ 職權大風吹</h2>
+                    </div>
+                    <div class="flex items-center gap-3">
+                        <span id="s2-progress-text" class="text-sm sm:text-base font-bold text-amber-800 bg-amber-50 px-3 py-1 rounded-full border border-amber-200">第 1 / 6 題</span>
+                        <button onclick="initStage2()" class="text-xs sm:text-sm font-bold text-slate-500 hover:text-amber-700 bg-slate-100 hover:bg-amber-100 px-3 py-1.5 rounded-xl transition-colors">🔄 重新本關</button>
+                    </div>
+                </div>
+
+                <!-- 進度條 -->
+                <div class="w-full bg-slate-200 h-3 rounded-full overflow-hidden mb-6">
+                    <div id="s2-progress-bar" class="bg-gradient-to-r from-amber-400 to-orange-500 h-full transition-all duration-500" style="width: 16%"></div>
+                </div>
+
+                <!-- 題目區 -->
+                <div id="s2-quiz-area">
+                    <div class="bg-gradient-to-br from-sky-50 to-indigo-50 border-3 border-sky-200 rounded-3xl p-6 sm:p-8 mb-6 text-center shadow-inner">
+                        <div class="inline-block bg-white text-sky-700 text-xs font-black px-3 py-1 rounded-full shadow-sm mb-3 border border-sky-200">
+                            📩 民眾陳情與政務任務卡
+                        </div>
+                        <p id="s2-question-text" class="text-xl sm:text-2xl font-black text-slate-800 leading-relaxed">
+                            題目載入中...
+                        </p>
+                    </div>
+
+                    <!-- 4 個大選項按鈕 -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4 mb-4">
+                        <button onclick="checkStage2Answer('central-exec', this)" class="s2-opt-btn game-btn bg-blue-50 hover:bg-blue-100 border-3 border-blue-300 rounded-2xl p-4 sm:p-5 text-left flex items-center gap-4 shadow-sm">
+                            <span class="text-3xl bg-white w-12 h-12 rounded-xl flex items-center justify-center shadow-sm">🏛️</span>
+                            <div>
+                                <div class="text-lg sm:text-xl font-black text-blue-900">中央行政</div>
+                                <div class="text-xs sm:text-sm font-bold text-blue-600">行政院</div>
+                            </div>
+                        </button>
+
+                        <button onclick="checkStage2Answer('central-legis', this)" class="s2-opt-btn game-btn bg-indigo-50 hover:bg-indigo-100 border-3 border-indigo-300 rounded-2xl p-4 sm:p-5 text-left flex items-center gap-4 shadow-sm">
+                            <span class="text-3xl bg-white w-12 h-12 rounded-xl flex items-center justify-center shadow-sm">📜</span>
+                            <div>
+                                <div class="text-lg sm:text-xl font-black text-indigo-900">中央立法</div>
+                                <div class="text-xs sm:text-sm font-bold text-indigo-600">立法院</div>
+                            </div>
+                        </button>
+
+                        <button onclick="checkStage2Answer('local-exec', this)" class="s2-opt-btn game-btn bg-emerald-50 hover:bg-emerald-100 border-3 border-emerald-300 rounded-2xl p-4 sm:p-5 text-left flex items-center gap-4 shadow-sm">
+                            <span class="text-3xl bg-white w-12 h-12 rounded-xl flex items-center justify-center shadow-sm">🏢</span>
+                            <div>
+                                <div class="text-lg sm:text-xl font-black text-emerald-900">地方行政</div>
+                                <div class="text-xs sm:text-sm font-bold text-emerald-600">縣市政府</div>
+                            </div>
+                        </button>
+
+                        <button onclick="checkStage2Answer('local-legis', this)" class="s2-opt-btn game-btn bg-teal-50 hover:bg-teal-100 border-3 border-teal-300 rounded-2xl p-4 sm:p-5 text-left flex items-center gap-4 shadow-sm">
+                            <span class="text-3xl bg-white w-12 h-12 rounded-xl flex items-center justify-center shadow-sm">🗣️</span>
+                            <div>
+                                <div class="text-lg sm:text-xl font-black text-teal-900">地方立法</div>
+                                <div class="text-xs sm:text-sm font-bold text-teal-600">縣市議會</div>
+                            </div>
+                        </button>
+                    </div>
+
+                    <!-- 答題解析與下一題按鈕 -->
+                    <div id="s2-feedback" class="hidden rounded-2xl p-4 mt-4 border-2 animate-pop">
+                        <p id="s2-feedback-text" class="font-bold text-sm sm:text-base mb-3"></p>
+                        <button id="s2-next-btn" onclick="nextStage2Question()" class="game-btn bg-amber-500 hover:bg-amber-600 text-white font-black px-6 py-2.5 rounded-xl shadow-md">
+                            下一題 ➔
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 第二關完成畫面 -->
+                <div id="s2-complete-box" class="hidden text-center py-6 animate-pop">
+                    <div class="text-5xl mb-3">🏆</div>
+                    <h3 class="text-2xl sm:text-3xl font-black text-amber-900 mb-2">第二關過關！職權分辨超厲害！</h3>
+                    <p class="text-slate-600 font-bold mb-6">你已經清楚知道中央與地方的行政與立法分工，以及民意代表監督政府的重要性！</p>
+                    <button onclick="switchScreen('stage3')" class="game-btn bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-600 hover:to-teal-700 text-white font-black text-lg px-8 py-3.5 rounded-2xl shadow-lg border-b-4 border-teal-800">
+                        前往第三關：還路於民接力賽 ➔
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== 第三關：還路於民接力賽 ==================== -->
+        <section id="screen-stage3" class="screen-section hidden">
+            <div class="bg-white/95 rounded-3xl shadow-xl border-4 border-emerald-200 p-4 sm:p-6">
+                <!-- 關卡標題與進度 -->
+                <div class="flex flex-wrap items-center justify-between gap-3 mb-4 pb-3 border-b-2 border-slate-100">
+                    <div>
+                        <span class="bg-emerald-600 text-white text-xs font-black px-3 py-1 rounded-full">第三關</span>
+                        <h2 class="text-xl sm:text-2xl font-black text-emerald-900 inline-block ml-2">🚶‍♂️ 還路於民接力賽</h2>
+                    </div>
+                    <div class="flex items-center gap-3">
+                        <span id="s3-progress-text" class="text-sm sm:text-base font-bold text-emerald-800 bg-emerald-50 px-3 py-1 rounded-full border border-emerald-200">危機解除：0 / 5</span>
+                        <button onclick="initStage3()" class="text-xs sm:text-sm font-bold text-slate-500 hover:text-emerald-700 bg-slate-100 hover:bg-emerald-100 px-3 py-1.5 rounded-xl transition-colors">🔄 重新本關</button>
+                    </div>
+                </div>
+
+                <!-- 動態 SVG 城市街道插畫 -->
+                <div class="w-full rounded-2xl overflow-hidden border-3 border-slate-300 shadow-inner mb-5 bg-slate-200 relative">
+                    <svg id="city-svg" viewBox="0 0 800 260" class="w-full h-auto block">
+                        <!-- 天空背景 (初始灰暗，步驟1後變明亮藍天) -->
+                        <rect id="svg-sky" x="0" y="0" width="800" height="140" fill="#cbd5e1" class="transition-colors duration-700"/>
+                        
+                        <!-- 步驟1：行政院政策陽光與旗幟 -->
+                        <g id="svg-step1" class="svg-fade opacity-0">
+                            <circle cx="720" cy="45" r="28" fill="#fde047"/>
+                            <circle cx="720" cy="45" r="36" fill="#fde047" opacity="0.35"/>
+                            <rect x="20" y="16" width="175" height="32" rx="16" fill="#2563eb"/>
+                            <text x="107" y="37" fill="#ffffff" font-size="13" font-weight="bold" text-anchor="middle">🏛️ 行人優先政策與預算</text>
+                        </g>
+
+                        <!-- 遠景建築物 -->
+                        <rect x="40" y="65" width="75" height="75" fill="#94a3b8" rx="4"/>
+                        <rect x="52" y="78" width="15" height="15" fill="#e2e8f0"/>
+                        <rect x="85" y="78" width="15" height="15" fill="#e2e8f0"/>
+                        <rect x="130" y="45" width="90" height="95" fill="#64748b" rx="4"/>
+                        <rect x="145" y="60" width="18" height="18" fill="#fef08a"/>
+                        <rect x="185" y="60" width="18" height="18" fill="#fef08a"/>
+                        <rect x="240" y="75" width="110" height="65" fill="#f59e0b" rx="4"/>
+                        <text x="295" y="105" fill="#ffffff" font-size="14" font-weight="bold" text-anchor="middle">🏫 快樂國小</text>
+                        <rect x="550" y="55" width="95" height="85" fill="#94a3b8" rx="4"/>
+                        <rect x="660" y="75" width="85" height="65" fill="#64748b" rx="4"/>
+
+                        <!-- 步驟2：立法院法規公告牌 -->
+                        <g id="svg-step2" class="svg-fade opacity-0">
+                            <rect x="210" y="16" width="170" height="32" rx="16" fill="#4f46e5"/>
+                            <text x="295" y="37" fill="#ffffff" font-size="13" font-weight="bold" text-anchor="middle">📜 交通安全法規通過</text>
+                        </g>
+
+                        <!-- 步驟4：縣市議會監督徽章 -->
+                        <g id="svg-step4" class="svg-fade opacity-0">
+                            <rect x="395" y="16" width="165" height="32" rx="16" fill="#0d9488"/>
+                            <text x="477" y="37" fill="#ffffff" font-size="13" font-weight="bold" text-anchor="middle">🗣️ 議會監督品質把關</text>
+                        </g>
+
+                        <!-- 步驟5：司法院正義天平徽章 -->
+                        <g id="svg-step5-badge" class="svg-fade opacity-0">
+                            <rect x="575" y="16" width="140" height="32" rx="16" fill="#7c3aed"/>
+                            <text x="645" y="37" fill="#ffffff" font-size="13" font-weight="bold" text-anchor="middle">⚖️ 法院依法審判</text>
+                        </g>
+
+                        <!-- 地面與馬路 -->
+                        <rect x="0" y="140" width="800" height="120" fill="#475569"/>
+                        <!-- 雜亂舊標線 (步驟3後隱藏) -->
+                        <g id="svg-danger-road" class="svg-fade opacity-100">
+                            <line x1="20" y1="200" x2="780" y2="200" stroke="#94a3b8" stroke-width="4" stroke-dasharray="18,18"/>
+                            <!-- 危險警示牌 -->
+                            <rect x="260" y="152" width="280" height="34" rx="10" fill="#ef4444" opacity="0.92"/>
+                            <text x="400" y="174" fill="#ffffff" font-size="14" font-weight="bold" text-anchor="middle">⚠️ 危險路口！每年約 400 名行人喪命</text>
+                        </g>
+
+                        <!-- 步驟3：縣市政府設置安全人行道、斑馬線與行人優先區 -->
+                        <g id="svg-step3" class="svg-fade opacity-0">
+                            <!-- 綠色安全人行道 -->
+                            <rect x="0" y="135" width="800" height="24" fill="#10b981"/>
+                            <rect x="0" y="157" width="800" height="4" fill="#047857"/>
+                            <!-- 鮮明斑馬線 -->
+                            <rect x="340" y="168" width="120" height="12" fill="#ffffff" rx="2"/>
+                            <rect x="340" y="188" width="120" height="12" fill="#ffffff" rx="2"/>
+                            <rect x="340" y="208" width="120" height="12" fill="#ffffff" rx="2"/>
+                            <rect x="340" y="228" width="120" height="12" fill="#ffffff" rx="2"/>
+                            <!-- 停止線 -->
+                            <rect x="315" y="165" width="8" height="82" fill="#facc15"/>
+                            <!-- 行人優先區標誌牌 -->
+                            <rect x="485" y="95" width="6" height="50" fill="#334155"/>
+                            <rect x="458" y="68" width="60" height="40" rx="6" fill="#1d4ed8" stroke="#ffffff" stroke-width="2"/>
+                            <text x="488" y="85" fill="#ffffff" font-size="10" font-weight="bold" text-anchor="middle">🚶 行人</text>
+                            <text x="488" y="100" fill="#fde047" font-size="10" font-weight="bold" text-anchor="middle">優先區</text>
+                        </g>
+
+                        <!-- 汽車 (初始在中間危險呼嘯，步驟5後退到停止線前禮讓) -->
+                        <g id="svg-car" style="transition: transform 0.8s ease; transform: translateX(0px);">
+                            <rect x="170" y="190" width="95" height="34" rx="8" fill="#ef4444"/>
+                            <path d="M188 190 L200 172 L242 172 L254 190 Z" fill="#fca5a5"/>
+                            <circle cx="192" cy="226" r="10" fill="#1e293b"/>
+                            <circle cx="242" cy="226" r="10" fill="#1e293b"/>
+                            <rect x="255" y="198" width="10" height="8" rx="2" fill="#fef08a"/>
+                        </g>
+
+                        <!-- 安全過馬路的小朋友 (步驟5出現) -->
+                        <g id="svg-kids-safe" class="svg-fade opacity-0">
+                            <!-- 小朋友1 -->
+                            <circle cx="385" cy="182" r="10" fill="#fed7aa"/>
+                            <rect x="377" y="192" width="16" height="22" rx="5" fill="#3b82f6"/>
+                            <line x1="381" y1="214" x2="379" y2="228" stroke="#1e293b" stroke-width="3" stroke-linecap="round"/>
+                            <line x1="389" y1="214" x2="391" y2="228" stroke="#1e293b" stroke-width="3" stroke-linecap="round"/>
+                            <!-- 小朋友2 -->
+                            <circle cx="415" cy="184" r="9" fill="#fed7aa"/>
+                            <rect x="408" y="193" width="14" height="21" rx="5" fill="#ec4899"/>
+                            <line x1="412" y1="214" x2="410" y2="228" stroke="#1e293b" stroke-width="3" stroke-linecap="round"/>
+                            <line x1="418" y1="214" x2="420" y2="228" stroke="#1e293b" stroke-width="3" stroke-linecap="round"/>
+                            <!-- 開心氣泡 -->
+                            <rect x="350" y="142" width="100" height="24" rx="12" fill="#ffffff" stroke="#10b981" stroke-width="2"/>
+                            <text x="400" y="158" fill="#047857" font-size="11" font-weight="bold" text-anchor="middle">✨ 安全過馬路！</text>
+                        </g>
+                    </svg>
+                </div>
+
+                <!-- 當前危機提示框 -->
+                <div id="s3-crisis-box" class="bg-rose-50 border-3 border-rose-300 rounded-2xl p-4 sm:p-5 mb-5 shadow-sm">
+                    <div class="flex items-center gap-2 mb-1.5">
+                        <span id="s3-crisis-badge" class="bg-rose-600 text-white text-xs font-black px-3 py-1 rounded-full animate-pulse">🚨 危機一</span>
+                        <span class="text-xs sm:text-sm font-bold text-rose-700">請從下方隨機排列的機關中，派出正確的機關化解危機！</span>
+                    </div>
+                    <p id="s3-crisis-text" class="text-lg sm:text-xl font-black text-rose-950 leading-snug">
+                        載入中...
+                    </p>
+                </div>
+
+                <!-- 最新化解行動說明框（答對時顯示該機關具體作為） -->
+                <div id="s3-action-log" class="hidden bg-emerald-50 border-2 border-emerald-300 rounded-2xl p-3.5 sm:p-4 mb-5 text-emerald-900 font-bold text-sm sm:text-base animate-pop">
+                </div>
+
+                <!-- 5 張機關職權行動卡 -->
+                <div id="s3-cards-grid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+                    <!-- 動態生成 5 張隨機打亂的行動卡 -->
+                </div>
+                    <p id="s3-crisis-text" class="text-lg sm:text-xl font-black text-rose-950 leading-snug">
+                        載入中...
+                    </p>
+                </div>
+
+                <!-- 5 張機關職權行動卡 -->
+                <div id="s3-cards-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+                    <!-- 動態生成 5 張行動卡 -->
+                </div>
+
+                <!-- 第三關過關畫面 -->
+                <div id="s3-complete-box" class="hidden mt-5 bg-gradient-to-r from-emerald-50 to-teal-100 border-3 border-emerald-400 rounded-2xl p-6 text-center animate-pop">
+                    <div class="text-5xl mb-2">🎊</div>
+                    <h3 class="text-2xl sm:text-3xl font-black text-emerald-900 mb-2">任務大成功！行人安全城市完工！</h3>
+                    <p class="text-slate-700 font-bold mb-5">中央政府與地方政府攜手合作，終於打造出讓小朋友安心上學的友善街道！</p>
+                    <button onclick="switchScreen('summary')" class="game-btn bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white font-black text-xl px-8 py-3.5 rounded-2xl shadow-lg border-b-4 border-orange-700">
+                        查看通關結算與反思 🏆
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== 通關結算與反思 (Summary) ==================== -->
+        <section id="screen-summary" class="screen-section hidden">
+            <div class="bg-white/95 rounded-3xl shadow-xl border-4 border-amber-300 p-6 sm:p-10 max-w-4xl mx-auto text-center animate-pop">
+                <div id="summary-stars" class="text-5xl sm:text-6xl mb-3 tracking-widest">⭐⭐⭐</div>
+                <div class="inline-block bg-amber-100 text-amber-800 font-black px-4 py-1 rounded-full text-sm mb-2 border border-amber-300">
+                    獲得稱號
+                </div>
+                <h2 id="summary-title" class="text-3xl sm:text-4xl font-black text-sky-900 mb-2">金牌民主守護者</h2>
+                <p class="text-lg font-bold text-slate-600 mb-6">
+                    你的最終總分：<span id="summary-score" class="text-3xl font-black text-amber-600 mx-1">0</span> 分
+                </p>
+
+                <!-- 課本「想一想」互動反思卡 -->
+                <div class="bg-gradient-to-br from-sky-50 to-blue-100 border-3 border-sky-300 rounded-3xl p-6 text-left mb-8 shadow-inner">
+                    <div class="flex items-center gap-2 mb-2">
+                        <span class="text-2xl">💭</span>
+                        <h3 class="text-lg sm:text-xl font-black text-sky-900">課本「想一想」互動反思</h3>
+                    </div>
+                    <p class="text-base sm:text-lg font-bold text-slate-800 mb-4">
+                        「為什麼維護行人路權，需要中央政府與地方政府一起分工合作，而不能只靠其中一方呢？」
+                    </p>
+                    <button id="toggle-reflection-btn" onclick="toggleReflection()" class="game-btn bg-sky-600 hover:bg-sky-700 text-white font-bold px-5 py-2.5 rounded-xl text-sm sm:text-base shadow-sm">
+                        💡 查看核心觀念
+                    </button>
+
+                    <!-- 展開的核心觀念 -->
+                    <div id="reflection-answer" class="hidden mt-4 bg-white/95 rounded-2xl p-4 sm:p-5 border-2 border-sky-200 space-y-2.5 text-sm sm:text-base text-slate-700 font-medium animate-pop">
+                        <p>✅ <strong class="text-blue-800">中央政府的角色：</strong>負責制定全國統一的法律規範、規劃整體政策方向並編列預算，確保全國各地都有基本標準與資源支援。</p>
+                        <p>✅ <strong class="text-emerald-800">地方政府的角色：</strong>最了解在地居民的生活需求與危險路口，負責將中央政策落實為具體建設（如設置行人優先區、改善人行道），並由地方議會監督執行品質。</p>
+                        <p class="pt-2 border-t border-slate-100 font-bold text-amber-700">🌟 結論：唯有中央與地方分工合作，政策才能既符合國家標準又貼近人民需求，真正保障民眾的生命安全！</p>
+                    </div>
+                </div>
+
+                <!-- 再玩一次按鈕 -->
+                <div class="flex flex-wrap justify-center gap-4">
+                    <button onclick="restartAllGame()" class="game-btn bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white font-black text-xl px-8 py-3.5 rounded-2xl shadow-lg border-b-4 border-orange-700">
+                        🔄 再玩一次
+                    </button>
+                    <button onclick="switchScreen('home')" class="game-btn bg-slate-200 hover:bg-slate-300 text-slate-800 font-black text-xl px-8 py-3.5 rounded-2xl shadow-md border-b-4 border-slate-400">
+                        🏠 回到首頁
+                    </button>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- ==================== 第二關「監督雙倍分」自訂彈窗 (Modal) ==================== -->
+    <div id="supervision-modal" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl border-4 border-amber-400 shadow-2xl max-w-lg w-full p-6 sm:p-8 text-center animate-pop">
+            <div class="inline-block bg-amber-500 text-white text-xs font-black px-4 py-1 rounded-full mb-3">
+                ⚡ 特別加分題：監督雙倍分 (+20分)
+            </div>
+            <h3 class="text-xl sm:text-2xl font-black text-slate-900 mb-3">啟動民主監督機制！</h3>
+            <p id="modal-question" class="text-base sm:text-lg font-bold text-slate-700 mb-6">
+                如果這個行政機關沒有做好施政，該由哪個民意代表組成的立法機關來監督它？
+            </p>
+            <div class="grid grid-cols-1 gap-3 mb-4">
+                <button onclick="checkSupervision('立法院')" class="game-btn bg-indigo-50 hover:bg-indigo-100 border-2 border-indigo-300 text-indigo-900 font-black text-lg py-3 rounded-2xl">
+                    📜 立法院
+                </button>
+                <button onclick="checkSupervision('縣市議會')" class="game-btn bg-teal-50 hover:bg-teal-100 border-2 border-teal-300 text-teal-900 font-black text-lg py-3 rounded-2xl">
+                    🗣️ 縣市議會
+                </button>
+                <button onclick="checkSupervision('司法院')" class="game-btn bg-purple-50 hover:bg-purple-100 border-2 border-purple-300 text-purple-900 font-black text-lg py-3 rounded-2xl">
+                    ⚖️ 司法院
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== JavaScript 遊戲邏輯與音效系統 ==================== -->
+    <script>
+        /* =========================================================
+           1. Web Audio API 輕快音效合成器 (無外部音檔依賴)
+        ========================================================= */
+        const SoundFX = {
+            ctx: null,
+            muted: false,
+            init() {
+                if (!this.ctx) {
+                    const AudioContext = window.AudioContext || window.webkitAudioContext;
+                    if (AudioContext) this.ctx = new AudioContext();
+                }
+                if (this.ctx && this.ctx.state === 'suspended') {
+                    this.ctx.resume();
+                }
+            },
+            playTone(freq, type, duration, delay = 0, volume = 0.15) {
+                if (this.muted) return;
+                this.init();
+                if (!this.ctx) return;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = type;
+                osc.frequency.setValueAtTime(freq, this.ctx.currentTime + delay);
+                gain.gain.setValueAtTime(volume, this.ctx.currentTime + delay);
+                gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + delay + duration);
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start(this.ctx.currentTime + delay);
+                osc.stop(this.ctx.currentTime + delay + duration);
+            },
+            click() {
+                this.playTone(520, 'sine', 0.08, 0, 0.1);
+            },
+            correct() {
+                this.playTone(523.25, 'triangle', 0.12, 0, 0.18);     // C5
+                this.playTone(659.25, 'triangle', 0.18, 0.1, 0.18);   // E5
+                this.playTone(783.99, 'triangle', 0.25, 0.2, 0.18);   // G5
+            },
+            wrong() {
+                this.playTone(240, 'sawtooth', 0.15, 0, 0.12);
+                this.playTone(190, 'sawtooth', 0.22, 0.12, 0.12);
+            },
+            victory() {
+                const notes = [523.25, 659.25, 783.99, 1046.50];
+                notes.forEach((n, i) => this.playTone(n, 'triangle', 0.22, i * 0.11, 0.18));
+            }
+        };
+
+        function toggleMute() {
+            SoundFX.muted = !SoundFX.muted;
+            document.getElementById('mute-btn').textContent = SoundFX.muted ? '🔇' : '🔊';
+            if (!SoundFX.muted) SoundFX.click();
+        }
+
+        /* =========================================================
+           2. 全域狀態管理與通用工具函式
+        ========================================================= */
+        let totalScore = 0;
+
+        function addScore(points) {
+            totalScore += points;
+            const el = document.getElementById('total-score');
+            el.textContent = totalScore;
+            el.parentElement.classList.remove('animate-pop');
+            void el.parentElement.offsetWidth; // 觸發重繪
+            el.parentElement.classList.add('animate-pop');
+        }
+
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const colors = {
+                success: 'bg-emerald-600 text-white border-emerald-400',
+                error: 'bg-rose-600 text-white border-rose-400',
+                info: 'bg-sky-700 text-white border-sky-400',
+                bonus: 'bg-amber-500 text-white border-amber-300'
+            };
+            toast.className = `${colors[type] || colors.info} px-5 py-3 rounded-2xl shadow-xl border-2 font-bold text-sm sm:text-base text-center animate-pop`;
+            toast.textContent = message;
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transition = 'opacity 0.3s ease';
+                setTimeout(() => toast.remove(), 300);
+            }, 2600);
+        }
+
+        function switchScreen(screenName) {
+            SoundFX.click();
+            document.querySelectorAll('.screen-section').forEach(sec => sec.classList.add('hidden'));
+            const target = document.getElementById(`screen-${screenName}`);
+            if (target) target.classList.remove('hidden');
+
+            // 更新導覽列高亮狀態
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                btn.classList.remove('bg-sky-600', 'text-white', 'shadow-sm');
+                btn.classList.add('text-slate-600', 'hover:bg-slate-200');
+            });
+            const activeNav = document.getElementById(`nav-${screenName}`);
+            if (activeNav) {
+                activeNav.classList.remove('text-slate-600', 'hover:bg-slate-200');
+                activeNav.classList.add('bg-sky-600', 'text-white', 'shadow-sm');
+            }
+
+            if (screenName === 'summary') {
+                updateSummaryScreen();
+            }
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function startFullGame() {
+            SoundFX.click();
+            switchScreen('stage1');
+        }
+
+        function restartAllGame() {
+            totalScore = 0;
+            document.getElementById('total-score').textContent = '0';
+            initStage1();
+            initStage2();
+            initStage3();
+            document.getElementById('reflection-answer').classList.add('hidden');
+            document.getElementById('toggle-reflection-btn').textContent = '💡 查看核心觀念';
+            switchScreen('stage1');
+        }
+
+        /* =========================================================
+           3. 第一關：機關歸位賽
+        ========================================================= */
+        const s1OrgansData = [
+            { id: 'o1', name: '總統府', zone: 'central-1', isLegislative: false, hint: '總統府是中央政府第一層喔！' },
+            { id: 'o2', name: '行政院', zone: 'central-2', isLegislative: false, hint: '五院屬於中央政府第二層喔！' },
+            { id: 'o3', name: '立法院', zone: 'central-2', isLegislative: true,  hint: '五院屬於中央政府第二層喔！' },
+            { id: 'o4', name: '司法院', zone: 'central-2', isLegislative: false, hint: '五院屬於中央政府第二層喔！' },
+            { id: 'o5', name: '考試院', zone: 'central-2', isLegislative: false, hint: '五院屬於中央政府第二層喔！' },
+            { id: 'o6', name: '監察院', zone: 'central-2', isLegislative: false, hint: '五院屬於中央政府第二層喔！' },
+            { id: 'o7', name: '縣市政府', zone: 'local-1', isLegislative: false, hint: '縣市政府是地方政府第一層喔！' },
+            { id: 'o8', name: '縣市議會', zone: 'local-1', isLegislative: true,  hint: '縣市議會是地方政府第一層喔！' },
+            { id: 'o9', name: '鄉鎮市（區）公所', zone: 'local-2', isLegislative: false, hint: '鄉鎮市（區）公所是地方政府第二層喔！' },
+            { id: 'o10', name: '鄉鎮市民代表會', zone: 'local-2', isLegislative: true, hint: '鄉鎮市民代表會是地方政府第二層喔！' }
+        ];
+
+        const s1ZoneCapacities = { 'central-1': 1, 'central-2': 5, 'local-1': 2, 'local-2': 2 };
+        let s1Placed = { 'central-1': [], 'central-2': [], 'local-1': [], 'local-2': [] };
+        let s1SelectedCardId = null;
+        let s1BonusMode = false;
+        let s1FoundLegislative = [];
+
+        function initStage1() {
+            s1Placed = { 'central-1': [], 'central-2': [], 'local-1': [], 'local-2': [] };
+            s1SelectedCardId = null;
+            s1BonusMode = false;
+            s1FoundLegislative = [];
+
+            document.getElementById('s1-card-pool-wrapper').classList.remove('hidden');
+            document.getElementById('s1-complete-box').classList.add('hidden');
+            document.getElementById('s1-instruction').className = 'bg-amber-50 border-2 border-amber-300 rounded-2xl p-3 sm:p-4 mb-5 flex items-center gap-3 text-amber-900 font-bold text-sm sm:text-base';
+            document.getElementById('s1-instruction-text').textContent = '步驟 1：先點選下方的一張「機關門牌卡」，步驟 2：再點選上方對應的「層級區域」把它放進去！';
+
+            renderStage1();
+        }
+
+        function renderStage1() {
+            const placedIds = Object.values(s1Placed).flat().map(o => o.id);
+            document.getElementById('s1-progress-text').textContent = `已歸位：${placedIds.length} / 10`;
+
+            // 渲染 4 個層級區域
+            Object.keys(s1ZoneCapacities).forEach(zoneKey => {
+                const slotContainer = document.getElementById(`slots-${zoneKey}`);
+                const zoneBox = document.getElementById(`zone-${zoneKey}`);
+                slotContainer.innerHTML = '';
+
+                // 若有選中卡片，高亮可點擊的層級區域
+                if (s1SelectedCardId && !s1BonusMode) {
+                    zoneBox.classList.add('drop-zone-active');
+                } else {
+                    zoneBox.classList.remove('drop-zone-active');
+                }
+
+                const items = s1Placed[zoneKey];
+                const cap = s1ZoneCapacities[zoneKey];
+
+                // 已放入的卡片
+                items.forEach(item => {
+                    const div = document.createElement('div');
+                    const isFound = s1FoundLegislative.includes(item.id);
+                    let baseClass = 'rounded-xl py-2.5 px-2 text-center font-black text-sm sm:text-base shadow-sm border-2 transition-all flex items-center justify-center gap-1';
+
+                    if (isFound) {
+                        baseClass += ' bg-amber-400 text-amber-950 border-amber-600 scale-105';
+                    } else if (s1BonusMode) {
+                        baseClass += ' bg-white text-slate-800 border-amber-400 bonus-selectable';
+                    } else {
+                        baseClass += zoneKey.startsWith('central')
+                            ? ' bg-blue-600 text-white border-blue-700 animate-pop'
+                            : ' bg-emerald-600 text-white border-emerald-700 animate-pop';
+                    }
+
+                    div.className = baseClass;
+                    div.innerHTML = isFound ? `⭐ ${item.name}` : item.name;
+
+                    if (s1BonusMode && !isFound) {
+                        div.onclick = (e) => {
+                            e.stopPropagation();
+                            handleBonusClick(item, div);
+                        };
+                    }
+                    slotContainer.appendChild(div);
+                });
+
+                // 剩餘空格
+                for (let i = items.length; i < cap; i++) {
+                    const empty = document.createElement('div');
+                    empty.className = 'rounded-xl py-2.5 px-2 border-2 border-dashed border-slate-300 bg-slate-50/70 text-slate-400 text-xs font-bold flex items-center justify-center';
+                    empty.textContent = s1SelectedCardId ? '點此放入' : '待歸位';
+                    slotContainer.appendChild(empty);
+                }
+            });
+
+            // 渲染下方待歸位卡片池 (僅在非加分模式)
+            if (!s1BonusMode) {
+                const pool = document.getElementById('s1-card-pool');
+                pool.innerHTML = '';
+                // 保持隨機順序但不每次重洗，初次打亂存於陣列
+                if (!window.s1ShuffledOrder) {
+                    window.s1ShuffledOrder = [...s1OrgansData].sort(() => Math.random() - 0.5);
+                }
+                const remaining = window.s1ShuffledOrder.filter(o => !placedIds.includes(o.id));
+                remaining.forEach(item => {
+                    const btn = document.createElement('button');
+                    const isSel = s1SelectedCardId === item.id;
+                    btn.className = `game-btn px-4 py-3 rounded-2xl font-black text-base sm:text-lg border-3 shadow-md bg-white text-slate-800 border-slate-300 hover:border-sky-400 ${isSel ? 'card-selected' : ''}`;
+                    btn.textContent = item.name;
+                    btn.onclick = () => {
+                        SoundFX.click();
+                        s1SelectedCardId = (s1SelectedCardId === item.id) ? null : item.id;
+                        renderStage1();
+                    };
+                    pool.appendChild(btn);
+                });
+
+                // 檢查是否全部 10 張歸位
+                if (remaining.length === 0) {
+                    startStage1Bonus();
+                }
+            }
+        }
+
+        function handleZoneClick(zoneKey) {
+            if (s1BonusMode || !s1SelectedCardId) return;
+            const organ = s1OrgansData.find(o => o.id === s1SelectedCardId);
+            if (!organ) return;
+
+            if (organ.zone === zoneKey) {
+                SoundFX.correct();
+                s1Placed[zoneKey].push(organ);
+                s1SelectedCardId = null;
+                addScore(10);
+                showToast(`答對了！「${organ.name}」歸位成功 (+10分)`, 'success');
+                renderStage1();
+            } else {
+                SoundFX.wrong();
+                const zoneEl = document.getElementById(`zone-${zoneKey}`);
+                zoneEl.classList.remove('animate-shake');
+                void zoneEl.offsetWidth;
+                zoneEl.classList.add('animate-shake');
+                showToast(`哎呀放錯囉！提示：${organ.hint}`, 'error');
+            }
+        }
+
+        function startStage1Bonus() {
+            s1BonusMode = true;
+            SoundFX.victory();
+            document.getElementById('s1-card-pool-wrapper').classList.add('hidden');
+            document.getElementById('s1-instruction').className = 'bg-purple-100 border-3 border-purple-400 rounded-2xl p-4 mb-5 flex items-center gap-3 text-purple-950 font-black text-base sm:text-lg animate-pop';
+            document.getElementById('s1-instruction-text').textContent = '🌟 加分小挑戰：請在上方建築塔中，點選出全部 3 個「由民意代表組成的立法機關」！(已找到 0 / 3)';
+            renderStage1();
+        }
+
+        function handleBonusClick(item, el) {
+            if (item.isLegislative) {
+                SoundFX.correct();
+                s1FoundLegislative.push(item.id);
+                addScore(15);
+                showToast(`答對了！「${item.name}」是由民意代表組成的立法機關 (+15分)`, 'bonus');
+                document.getElementById('s1-instruction-text').textContent = `🌟 加分小挑戰：請在上方建築塔中，點選出全部 3 個「由民意代表組成的立法機關」！(已找到 ${s1FoundLegislative.length} / 3)`;
+                renderStage1();
+
+                if (s1FoundLegislative.length === 3) {
+                    SoundFX.victory();
+                    document.getElementById('s1-complete-box').classList.remove('hidden');
+                    document.getElementById('s1-complete-box').scrollIntoView({ behavior: 'smooth', block: 'center' });
+                }
+            } else {
+                SoundFX.wrong();
+                el.classList.remove('animate-shake');
+                void el.offsetWidth;
+                el.classList.add('animate-shake');
+                showToast(`「${item.name}」不是立法機關喔！找找看「立法院、議會、代表會」吧！`, 'error');
+            }
+        }
+
+        /* =========================================================
+           4. 第二關：職權大風吹 (含監督雙倍分)
+        ========================================================= */
+        const s2Questions = [
+            {
+                text: '召集各部會研究，規劃全國性的交通安全政策並編列預算。',
+                answer: 'central-exec',
+                supervision: '立法院',
+                explain: '全國性政策的規劃與預算編列，是由中央行政機關「行政院」負責喔！'
+            },
+            {
+                text: '審查並通過全國適用的「行人優先交通安全」相關法規。',
+                answer: 'central-legis',
+                supervision: null,
+                explain: '制定與審查全國適用的法律，是由中央立法機關「立法院」負責！'
+            },
+            {
+                text: '依據在地居民需求，在學校門口與商圈設置人行道與行人優先區。',
+                answer: 'local-exec',
+                supervision: '縣市議會',
+                explain: '配合中央政策並在地方落實建設，是地方行政機關「縣市政府」的職責！'
+            },
+            {
+                text: '在議會中質詢縣市長，監督人行道改善工程是否符合民意與預算。',
+                answer: 'local-legis',
+                supervision: null,
+                explain: '代表在地民意質詢縣市長並監督施政，是地方立法機關「縣市議會」的工作！'
+            },
+            {
+                text: '統籌全國防疫策略與跨縣市重大交通建設。',
+                answer: 'central-exec',
+                supervision: '立法院',
+                explain: '跨縣市與全國性的重大行政事務，由中央行政機關「行政院」統籌規劃！'
+            },
+            {
+                text: '審議縣市政府提出的年度預算與地方自治條例。',
+                answer: 'local-legis',
+                supervision: null,
+                explain: '審查地方政府預算與地方自治條例，是由地方立法機關「縣市議會」負責！'
+            }
+        ];
+
+        let s2CurrentIndex = 0;
+        let s2Answered = false;
+        let s2CurrentSupervisionAns = null;
+
+        function initStage2() {
+            s2CurrentIndex = 0;
+            s2Answered = false;
+            document.getElementById('s2-quiz-area').classList.remove('hidden');
+            document.getElementById('s2-complete-box').classList.add('hidden');
+            renderStage2Question();
+        }
+
+        function renderStage2Question() {
+            s2Answered = false;
+            const q = s2Questions[s2CurrentIndex];
+            document.getElementById('s2-progress-text').textContent = `第 ${s2CurrentIndex + 1} / ${s2Questions.length} 題`;
+            document.getElementById('s2-progress-bar').style.width = `${((s2CurrentIndex + 1) / s2Questions.length) * 100}%`;
+            document.getElementById('s2-question-text').textContent = q.text;
+            document.getElementById('s2-feedback').classList.add('hidden');
+
+            document.querySelectorAll('.s2-opt-btn').forEach(btn => {
+                btn.disabled = false;
+                btn.classList.remove('opacity-50', 'ring-4', 'ring-emerald-500', 'animate-shake');
+            });
+        }
+
+        function checkStage2Answer(choice, btnEl) {
+            if (s2Answered) return;
+            const q = s2Questions[s2CurrentIndex];
+
+            if (choice === q.answer) {
+                s2Answered = true;
+                SoundFX.correct();
+                addScore(20);
+                btnEl.classList.add('ring-4', 'ring-emerald-500');
+                document.querySelectorAll('.s2-opt-btn').forEach(b => {
+                    if (b !== btnEl) b.classList.add('opacity-50');
+                });
+
+                const fb = document.getElementById('s2-feedback');
+                fb.className = 'rounded-2xl p-4 mt-4 border-2 bg-emerald-50 border-emerald-300 text-emerald-900 animate-pop';
+                document.getElementById('s2-feedback-text').textContent = `✅ 答對了 (+20分)！${q.explain}`;
+                document.getElementById('s2-next-btn').textContent = (s2CurrentIndex === s2Questions.length - 1) ? '完成第二關 🎉' : '下一題 ➔';
+                fb.classList.remove('hidden');
+
+                // 若為行政機關，觸發「監督雙倍分」彈窗
+                if (q.supervision) {
+                    s2CurrentSupervisionAns = q.supervision;
+                    const organTitle = q.answer === 'central-exec' ? '中央行政機關（行政院）' : '地方行政機關（縣市政府）';
+                    document.getElementById('modal-question').textContent = `如果「${organTitle}」沒有做好施政，該由哪個民意代表組成的立法機關來監督它？`;
+                    setTimeout(() => {
+                        document.getElementById('supervision-modal').classList.remove('hidden');
+                    }, 450);
+                }
+            } else {
+                SoundFX.wrong();
+                btnEl.classList.remove('animate-shake');
+                void btnEl.offsetWidth;
+                btnEl.classList.add('animate-shake');
+                showToast('再想一想喔！這是全國性還是地方性？是執行還是立法監督呢？', 'error');
+            }
+        }
+
+        function checkSupervision(selected) {
+            const modal = document.getElementById('supervision-modal');
+            modal.classList.add('hidden');
+            if (selected === s2CurrentSupervisionAns) {
+                SoundFX.victory();
+                addScore(20);
+                showToast(`⚡ 監督雙倍分答對！由「${selected}」監督行政機關 (+20分)`, 'bonus');
+            } else {
+                SoundFX.wrong();
+                showToast(`可惜！應該是由「${s2CurrentSupervisionAns}」來監督喔！`, 'error');
+            }
+        }
+
+        function nextStage2Question() {
+            SoundFX.click();
+            if (s2CurrentIndex < s2Questions.length - 1) {
+                s2CurrentIndex++;
+                renderStage2Question();
+            } else {
+                SoundFX.victory();
+                document.getElementById('s2-quiz-area').classList.add('hidden');
+                document.getElementById('s2-complete-box').classList.remove('hidden');
+            }
+        }
+
+        /* =========================================================
+           5. 第三關：還路於民接力賽
+        ========================================================= */
+        const s3Crises = [
+            {
+                badge: '🚨 危機一',
+                text: '每年約有 400 名行人因車禍喪命，急需全國性的改善政策與經費支援！',
+                answer: 'exec-yuan'
+            },
+            {
+                badge: '🚨 危機二',
+                text: '有了政策方向，但需要正式法律強制規範中央與地方都要訂定改善計畫！',
+                answer: 'legis-yuan'
+            },
+            {
+                badge: '🚨 危機三',
+                text: '法規通過了，但學校與熱鬧街區還是缺少安全的「行人優先區」與人行道！',
+                answer: 'local-gov'
+            },
+            {
+                badge: '🚨 危機四',
+                text: '地方開始施工了，民眾擔心品質不佳或進度落後，需要民意代表把關監督！',
+                answer: 'local-council'
+            },
+            {
+                badge: '🚨 危機五',
+                text: '硬體都完成了，但仍有駕駛不禮讓行人導致行人受傷，需要依法審判！',
+                answer: 'judicial-yuan'
+            }
+        ];
+
+        const s3ActionCards = [
+            { id: 'exec-yuan', icon: '🏛️', name: '行政院', desc: '召集各部會研究，提出「行人優先交通安全」政策並編列預算。', color: 'blue' },
+            { id: 'legis-yuan', icon: '📜', name: '立法院', desc: '通過行人優先交通安全相關法規，規範中央及地方訂定改善計畫。', color: 'indigo' },
+            { id: 'local-gov', icon: '🏢', name: '縣市政府', desc: '配合中央政策，在行人較多區域設置「行人優先區」並改善人行道。', color: 'emerald' },
+            { id: 'local-council', icon: '🗣️', name: '縣市議會', desc: '由民意代表組成，監督縣市政府推動行人路權的執行狀況。', color: 'teal' },
+            { id: 'judicial-yuan', icon: '⚖️', name: '司法院', desc: '當汽機車不禮讓行人導致受傷時，所屬各地法院依據法律進行審判。', color: 'purple' }
+        ];
+
+        const s3AnswerOrder = ['exec-yuan', 'legis-yuan', 'local-gov', 'local-council', 'judicial-yuan'];
+        let s3Step = 0;
+        let s3UsedIds = [];
+        let s3ShuffledCards = [];
+
+        // Fisher-Yates 洗牌演算法（確保洗牌結果不與解答順序完全一致）
+        function shuffleS3Cards() {
+            const arr = [...s3ActionCards];
+            let isSameOrder = true;
+            while (isSameOrder) {
+                for (let i = arr.length - 1; i > 0; i--) {
+                    const j = Math.floor(Math.random() * (i + 1));
+                    [arr[i], arr[j]] = [arr[j], arr[i]];
+                }
+                isSameOrder = arr.every((card, idx) => card.id === s3AnswerOrder[idx]);
+            }
+            s3ShuffledCards = arr;
+        }
+
+        function initStage3() {
+            s3Step = 0;
+            s3UsedIds = [];
+            shuffleS3Cards();
+            document.getElementById('s3-crisis-box').classList.remove('hidden');
+            document.getElementById('s3-complete-box').classList.add('hidden');
+            document.getElementById('s3-action-log').classList.add('hidden');
+            resetCitySVG();
+            renderStage3();
+        }
+
+        function resetCitySVG() {
+            document.getElementById('svg-sky').setAttribute('fill', '#cbd5e1');
+            ['svg-step1', 'svg-step2', 'svg-step3', 'svg-step4', 'svg-step5-badge', 'svg-kids-safe'].forEach(id => {
+                document.getElementById(id).classList.remove('opacity-100');
+                document.getElementById(id).classList.add('opacity-0');
+            });
+            document.getElementById('svg-danger-road').classList.remove('opacity-0');
+            document.getElementById('svg-danger-road').classList.add('opacity-100');
+            document.getElementById('svg-car').style.transform = 'translateX(140px)'; // 初始停在危險路口中間
+        }
+
+        function updateCitySVG(stepCompleted) {
+            if (stepCompleted >= 1) {
+                document.getElementById('svg-sky').setAttribute('fill', '#bae6fd');
+                document.getElementById('svg-step1').classList.replace('opacity-0', 'opacity-100');
+            }
+            if (stepCompleted >= 2) {
+                document.getElementById('svg-step2').classList.replace('opacity-0', 'opacity-100');
+            }
+            if (stepCompleted >= 3) {
+                document.getElementById('svg-danger-road').classList.replace('opacity-100', 'opacity-0');
+                document.getElementById('svg-step3').classList.replace('opacity-0', 'opacity-100');
+            }
+            if (stepCompleted >= 4) {
+                document.getElementById('svg-step4').classList.replace('opacity-0', 'opacity-100');
+            }
+            if (stepCompleted >= 5) {
+                document.getElementById('svg-step5-badge').classList.replace('opacity-0', 'opacity-100');
+                document.getElementById('svg-car').style.transform = 'translateX(15px)'; // 車子乖乖退到停止線前禮讓
+                document.getElementById('svg-kids-safe').classList.replace('opacity-0', 'opacity-100');
+            }
+        }
+
+        function renderStage3() {
+            document.getElementById('s3-progress-text').textContent = `危機解除：${s3Step} / 5`;
+
+            if (s3Step < s3Crises.length) {
+                const c = s3Crises[s3Step];
+                document.getElementById('s3-crisis-badge').textContent = c.badge;
+                document.getElementById('s3-crisis-text').textContent = c.text;
+            } else {
+                document.getElementById('s3-crisis-box').classList.add('hidden');
+                document.getElementById('s3-complete-box').classList.remove('hidden');
+            }
+
+            const grid = document.getElementById('s3-cards-grid');
+            grid.innerHTML = '';
+
+            // 依照 Fisher-Yates 隨機洗牌後的順序渲染，僅顯示圖示與機關名稱（不顯示暗示排序的標籤）
+            s3ShuffledCards.forEach(card => {
+                const isUsed = s3UsedIds.includes(card.id);
+                const btn = document.createElement('button');
+                btn.disabled = isUsed || s3Step >= s3Crises.length;
+                btn.className = isUsed
+                    ? 'rounded-2xl p-4 sm:p-5 border-2 border-emerald-300 bg-emerald-50/70 text-center opacity-70 flex flex-col items-center justify-center gap-2 min-h-[116px]'
+                    : `game-btn rounded-2xl p-4 sm:p-5 border-3 border-${card.color}-300 bg-white hover:bg-${card.color}-50 text-center shadow-md flex flex-col items-center justify-center gap-2 min-h-[116px]`;
+
+                btn.innerHTML = `
+                    <span class="text-4xl">${card.icon}</span>
+                    <h4 class="text-lg sm:text-xl font-black text-slate-900">${card.name}</h4>
+                    ${isUsed ? '<span class="text-xs font-black px-2.5 py-0.5 rounded-full bg-emerald-600 text-white">✅ 已出動</span>' : ''}
+                `;
+
+                if (!isUsed && s3Step < s3Crises.length) {
+                    btn.onclick = () => handleStage3CardClick(card, btn);
+                }
+                grid.appendChild(btn);
+            });
+        }
+
+        function handleStage3CardClick(card, btnEl) {
+            const currentCrisis = s3Crises[s3Step];
+            if (card.id === currentCrisis.answer) {
+                SoundFX.correct();
+                s3UsedIds.push(card.id);
+                s3Step++;
+                addScore(30);
+                updateCitySVG(s3Step);
+
+                // 顯示該機關的具體行動說明
+                const actionLog = document.getElementById('s3-action-log');
+                actionLog.innerHTML = `✅ <span class="text-emerald-700">${card.icon} ${card.name}出動！</span>${card.desc}`;
+                actionLog.classList.remove('hidden');
+                actionLog.classList.remove('animate-pop');
+                void actionLog.offsetWidth;
+                actionLog.classList.add('animate-pop');
+
+                showToast(`太棒了！「${card.name}」成功化解危機 (+30分)`, 'success');
+
+                // 每進入下一個危機題目時，重新洗牌 5 個機關選項順序
+                if (s3Step < s3Crises.length) {
+                    shuffleS3Cards();
+                } else {
+                    SoundFX.victory();
+                }
+                renderStage3();
+            } else {
+                SoundFX.wrong();
+                btnEl.classList.remove('animate-shake');
+                void btnEl.offsetWidth;
+                btnEl.classList.add('animate-shake');
+                showToast(`「${card.name}」的職權不太符合這個危機喔，再看一次危機內容吧！`, 'error');
+            }
+        }
+
+        /* =========================================================
+           6. 結算畫面與互動反思
+        ========================================================= */
+        function updateSummaryScreen() {
+            document.getElementById('summary-score').textContent = totalScore;
+            let stars = '⭐';
+            let title = '熱血公民見習生';
+            if (totalScore >= 320) {
+                stars = '⭐⭐⭐';
+                title = '金牌民主守護者';
+            } else if (totalScore >= 180) {
+                stars = '⭐⭐';
+                title = '銀牌公民小尖兵';
+            }
+            document.getElementById('summary-stars').textContent = stars;
+            document.getElementById('summary-title').textContent = title;
+        }
+
+        function toggleReflection() {
+            SoundFX.click();
+            const ans = document.getElementById('reflection-answer');
+            const btn = document.getElementById('toggle-reflection-btn');
+            if (ans.classList.contains('hidden')) {
+                ans.classList.remove('hidden');
+                btn.textContent = '🔼 收合核心觀念';
+            } else {
+                ans.classList.add('hidden');
+                btn.textContent = '💡 查看核心觀念';
+            }
+        }
+
+        /* =========================================================
+           7. 網頁載入初始化
+        ========================================================= */
+        window.onload = function () {
+            initStage1();
+            initStage2();
+            initStage3();
+            switchScreen('home');
+        };
+    </script>
+</body>
+</html>
